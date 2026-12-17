@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+
+# modelos e checkpoints ficam no Google Drive, não no GitHub
+*.pt
+*.pt.tmp
+checkpoints/
+data/*.txt
