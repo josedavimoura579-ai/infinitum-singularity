@@ -85,7 +85,8 @@ def main():
         model = InfinitumSingularity(cfg).to(device)
         model.load_state_dict(ckpt["model"])
         optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
-        optimizer.load_state_dict(ckpt["optimizer"])
+        if "optimizer" in ckpt:
+            optimizer.load_state_dict(ckpt["optimizer"])
         step = ckpt["step"]
         best_val = ckpt.get("best_val", best_val)
     else:
@@ -99,15 +100,17 @@ def main():
         print("Começando um modelo novo do zero.")
     print(f"Parâmetros: {model.num_params() / 1e6:.2f} milhões")
 
-    def save(path):
+    def save(path, com_otimizador=True):
         tmp = path + ".tmp"
-        torch.save({
+        dados = {
             "model": model.state_dict(),
-            "optimizer": optimizer.state_dict(),
             "config": asdict(cfg),
             "step": step,
             "best_val": best_val,
-        }, tmp)
+        }
+        if com_otimizador:  # o otimizador só é preciso para continuar o treino (ocupa o dobro do modelo)
+            dados["optimizer"] = optimizer.state_dict()
+        torch.save(dados, tmp)
         os.replace(tmp, path)  # troca de uma vez: um corte no meio não estraga o arquivo
 
     @torch.no_grad()
@@ -153,7 +156,7 @@ def main():
             print(f"== avaliação passo {step}: treino {losses['train']:.4f} | validação {losses['val']:.4f}")
             if losses["val"] < best_val:
                 best_val = losses["val"]
-                save(os.path.join(args.out_dir, "best.pt"))
+                save(os.path.join(args.out_dir, "best.pt"), com_otimizador=False)
                 print("   novo melhor modelo salvo em best.pt")
 
         if step % args.save_every == 0:

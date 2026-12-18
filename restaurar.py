@@ -9,7 +9,8 @@ Uso:
 import argparse
 import glob
 import os
-import shutil
+
+import torch
 
 
 def main():
@@ -32,7 +33,14 @@ def main():
         print(f"Número inválido: escolha de 1 a {len(copias)}.")
         return
     escolhida = copias[n - 1]
-    shutil.copy(escolhida, os.path.join(args.out_dir, "checkpoint.pt"))
+    atual = os.path.join(args.out_dir, "checkpoint.pt")
+    copia = torch.load(escolhida, map_location="cpu")
+    # mantém o otimizador do treino atual, para o treino poder continuar depois
+    if os.path.exists(atual):
+        ckpt = torch.load(atual, map_location="cpu")
+        if "optimizer" in ckpt:
+            copia["optimizer"] = ckpt["optimizer"]
+    torch.save(copia, atual)
     print(f"\nRestaurado: {os.path.basename(escolhida)} agora é o modelo atual.")
 
 

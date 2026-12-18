@@ -19,7 +19,6 @@ Se ele aprender algo errado, use restaurar.py para voltar à versão anterior.
 import argparse
 import glob
 import os
-import shutil
 import time
 
 import torch
@@ -84,7 +83,8 @@ class Infinitum:
         pasta = os.path.join(self.args.out_dir, "backups")
         os.makedirs(pasta, exist_ok=True)
         destino = os.path.join(pasta, f"antes_de_aprender_{time.strftime('%Y%m%d_%H%M%S')}.pt")
-        shutil.copy(self.ckpt_path, destino)
+        # a cópia guarda só o modelo, sem o otimizador do treino: ocupa 3 vezes menos espaço
+        torch.save({k: v for k, v in self.ckpt.items() if k != "optimizer"}, destino)
         antigos = sorted(glob.glob(os.path.join(pasta, "antes_de_aprender_*.pt")))
         for arq in antigos[:-MAX_BACKUPS]:
             os.remove(arq)
