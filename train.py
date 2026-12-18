@@ -10,6 +10,7 @@ Use --max_minutes para treinar em sessões curtas (ex.: 30 minutos por vez).
 """
 
 import argparse
+import math
 import os
 import time
 from dataclasses import asdict
@@ -133,6 +134,17 @@ def main():
         model.train()
         return out
 
+    # taxa de aprendizado: sobe devagar no começo e vai diminuindo até o fim
+    # (passos grandes no início, ajustes finos no final)
+    aquecimento = min(200, max(1, args.max_steps // 20))
+    lr_min = args.lr * 0.1
+
+    def taxa(passo):
+        if passo < aquecimento:
+            return args.lr * (passo + 1) / aquecimento
+        progresso = min(1.0, (passo - aquecimento) / max(1, args.max_steps - aquecimento))
+        return lr_min + 0.5 * (1 + math.cos(math.pi * progresso)) * (args.lr - lr_min)
+
     use_amp = device == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     start = time.time()
@@ -143,6 +155,8 @@ def main():
             print(f"Limite de {args.max_minutes} minutos atingido. Salvando e parando.")
             break
 
+        for grupo in optimizer.param_groups:
+            grupo["lr"] = taxa(step)
         x, y = get_batch("train")
         with torch.autocast(device_type=device, dtype=torch.float16, enabled=use_amp):
             _, loss = model(x, y)
@@ -155,7 +169,7 @@ def main():
         step += 1
 
         if step % 50 == 0:
-            print(f"passo {step}/{args.max_steps} | loss {loss.item():.4f} | {(time.time() - start) / 60:.1f} min")
+            print(f"passo {step}/{args.max_steps} | loss {loss.item():.4f} | lr {taxa(step):.1e} | {(time.time() - start) / 60:.1f} min")
 
         if step % args.eval_every == 0:
             losses = estimate_loss()

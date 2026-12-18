@@ -38,7 +38,8 @@ Durante a conversa ele pode **aprender com você**:
 | Versão | O que mudou |
 |---|---|
 | 1.0 | Primeiro modelo: conversas simples e livros do Machado de Assis. Benchmark #1: 3º lugar na prova de texto, 17/20 na de conversa. |
-| 1.1 | Todas as contas de 0 a 9; muitos jeitos de dizer cada coisa; pede explicação quando não sabe; enxerga 512 letras de uma vez (antes 256); validação misturada; correções e ensinamentos entram no treino do zero. |
+| 1.1 | Todas as contas de 0 a 9; muitos jeitos de dizer cada coisa; pede explicação quando não sabe; enxerga 512 letras de uma vez (antes 256); validação misturada; correções e ensinamentos entram no treino do zero. Benchmark #2: ficou atrás da 1.0 (2,74 bits por letra; 14/20 na conversa). |
+| 1.2 | Corrige o que o Benchmark #2 achou: “jogar” não vira mais videogame, “hoje” aparece em frases do dia a dia, livros de volta à proporção da 1.0 (com Quincas Borba), contas repetidas mais vezes, treino mais longo (9.000 passos) e taxa de aprendizado que diminui até o fim. |
 
 ## Arquitetura
 
@@ -130,6 +131,7 @@ benchmark.ipynb          notebook do benchmark
 - [x] Benchmark
 - [x] Mais conversas de treino, mais variadas (1.1)
 - [x] Aprender perguntando (1.1)
-- [ ] Benchmark #2: 1.0 contra 1.1
+- [x] Benchmark #2: 1.0 contra 1.1
+- [ ] Benchmark #3: 1.0, 1.1 e 1.2
 - [ ] Tokenizador por subpalavras (BPE)
 - [ ] Modelo maior

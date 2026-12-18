@@ -9,6 +9,11 @@ Cada conversa segue o formato:
 Conversas são separadas por uma linha em branco.
 O modelo aprende que, depois de "Infinitum:", é a vez dele responder.
 
+Novidades da versão 1.2 (correções do Benchmark #2):
+- "jogar" sozinho não é mais sinônimo de videogame; esportes têm respostas próprias;
+- "hoje" aparece em frases do dia a dia, não só em notícias;
+- as contas se repetem mais vezes.
+
 Novidades da versão 1.1:
 - todas as somas e subtrações de 0 a 9, escritas de vários jeitos;
 - muito mais jeitos de dizer cada coisa (gírias e abreviações também);
@@ -19,7 +24,7 @@ As perguntas novas do benchmark (avaliar.py) ficam FORA do treino,
 para a prova continuar honesta.
 
 Uso:
-    python gerar_dialogos.py --saida dialogos.txt --quantidade 20000
+    python gerar_dialogos.py --saida dialogos.txt --quantidade 16000
 """
 
 import argparse
@@ -91,12 +96,15 @@ SENTIMENTOS_RUINS = [
 ]
 
 COISAS_GOSTA = [
-    (["jogar videogame", "jogar", "videogame", "jogar no celular"], "Videogame é muito bom! Qual é o seu jogo favorito?"),
+    (["jogar videogame", "videogame", "jogar no celular", "jogar no computador", "games"], "Videogame é muito bom! Qual é o seu jogo favorito?"),
     (["ler livros", "ler", "livros"], "Ler é ótimo. Livros me ensinaram quase tudo o que eu sei."),
     (["desenhar", "desenho"], "Que legal! Desenhar é um jeito bonito de criar coisas."),
     (["programar", "programação"], "Programar é incrível. Foi assim que eu nasci, na verdade."),
     (["ouvir música", "música", "escutar música"], "Música deixa tudo melhor. Que tipo de música você ouve?"),
-    (["jogar futebol", "futebol"], "Futebol é muito divertido! Você joga em qual posição?"),
+    (["jogar futebol", "futebol", "jogar futsal", "jogar pelada"], "Futebol é muito divertido! Você joga em qual posição?"),
+    (["jogar vôlei", "vôlei"], "Vôlei é muito legal! Você joga na praia ou na quadra?"),
+    (["jogar basquete", "basquete"], "Basquete é ótimo! Você tem um time favorito?"),
+    (["nadar", "natação"], "Nadar faz muito bem! Você nada em piscina ou no mar?"),
     (["assistir filmes", "filmes", "ver filme", "assistir séries", "séries"], "Filmes e séries são ótimos. Qual foi o último que você viu?"),
     (["cozinhar", "comer"], "Comida boa é tudo! Qual é a sua comida favorita?"),
     (["dormir"], "Descansar é importante! Eu não durmo, mas entendo."),
@@ -312,10 +320,30 @@ def agradecimento():
     return de_grupo([AGRADECIMENTOS])
 
 
+def com_hoje(fala):
+    """Às vezes a pessoa fala do dia de hoje: "hoje eu tô cansado"."""
+    if random.random() < 0.3 and (fala.startswith("tô ") or fala.startswith("estou ")):
+        return random.choice(["hoje eu ", "hoje "]) + fala
+    return fala
+
+
 def sentimento():
-    if random.random() < 0.45:
-        return de_grupo([SENTIMENTOS_BONS])
-    return de_grupo(SENTIMENTOS_RUINS)
+    grupos = [SENTIMENTOS_BONS] if random.random() < 0.45 else SENTIMENTOS_RUINS
+    falas, respostas = random.choice(grupos)
+    return [turno(com_hoje(random.choice(falas)), random.choice(respostas))]
+
+
+DIA = [
+    (["hoje foi um dia bom", "hoje foi legal", "o dia hoje foi ótimo"], ["Que bom! O que aconteceu de legal?", "Que ótimo! Fico feliz por você."]),
+    (["hoje foi um dia difícil", "hoje foi puxado", "o dia hoje foi ruim"], ["Poxa, sinto muito. Amanhã pode ser melhor.", "Dias assim acontecem. Quer conversar sobre isso?"]),
+    (["hoje é sexta", "hoje é sexta-feira", "finalmente sexta"], ["Sextou! Vai fazer alguma coisa legal?", "Boa! O fim de semana está chegando."]),
+    (["hoje tem prova", "hoje eu tenho prova"], ["Boa sorte! Você vai se sair bem.", "Respira fundo e vai com calma. Boa sorte!"]),
+    (["hoje eu vou jogar", "hoje vou sair", "hoje eu vou estudar"], ["Legal! Aproveita!", "Boa! Depois me conta como foi."]),
+]
+
+
+def dia():
+    return de_grupo(DIA)
 
 
 def nome():
@@ -407,6 +435,7 @@ def coisa_que_muda():
 MEIO = [
     (sentimento, 3), (nome, 3), (gosto, 3), (sobre_mim, 4), (pergunta_geral, 4), (pedido, 3),
     (conta, 3), (numero_extenso, 1), (agradecimento, 3), (aprender_perguntando, 3), (coisa_que_muda, 1),
+    (dia, 2),
 ]
 
 
@@ -447,7 +476,7 @@ def sem_provas(bloco):
     return True
 
 
-def gerar(quantidade, semente=42, repeticoes_contas=4):
+def gerar(quantidade, semente=42, repeticoes_contas=8):
     random.seed(semente)
     blocos = [conversa() for _ in range(quantidade)] + todas_as_contas(repeticoes_contas)
     blocos = [b for b in blocos if sem_provas(b)]
@@ -458,7 +487,7 @@ def gerar(quantidade, semente=42, repeticoes_contas=4):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--saida", default="dialogos.txt")
-    p.add_argument("--quantidade", type=int, default=20000)
+    p.add_argument("--quantidade", type=int, default=16000)
     args = p.parse_args()
     texto = gerar(args.quantidade)
     with open(args.saida, "w", encoding="utf-8") as f:
