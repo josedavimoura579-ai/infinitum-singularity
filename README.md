@@ -20,6 +20,18 @@ Depois de treinado, consegue escrever textos novos no estilo do que leu.
 
 O objetivo é construir uma IA própria, passo a passo, entendendo cada parte de como ela funciona.
 
+### Conversa que aprende com você
+
+O Infinitum treina com milhares de diálogos simples em português, então aprende a conversar em turnos (*Você* / *Infinitum*).
+Ele é pequeno: responde bem a cumprimentos e perguntas simples, mas ainda erra bastante.
+
+Durante a conversa ele pode **aprender com você**:
+
+- cada conversa é salva e, ao final, ele treina alguns passos com ela;
+- o texto antigo entra junto nesse treino, para ele não esquecer o que já sabia;
+- com `/corrigir`, você ensina a resposta certa quando ele erra;
+- antes de cada aprendizado, uma cópia de segurança é salva e pode ser restaurada.
+
 ## Arquitetura
 
 | | |
@@ -47,17 +59,19 @@ Se o Colab desconectar, rode as células de novo: o treino continua de onde paro
 
 ### Texto de treino
 
-O modelo aprende com qualquer arquivo de texto.
-Para usar o seu, coloque um arquivo `input.txt` na pasta `infinitum` do Google Drive.
-Sem esse arquivo, o notebook baixa livros do Machado de Assis (domínio público, do Projeto Gutenberg), e o modelo aprende português.
-Quanto mais texto, melhor: o ideal é 1 MB ou mais.
+Sem um arquivo seu, o notebook junta dois tipos de texto:
+
+- **Conversas** geradas pelo `gerar_dialogos.py`, para ele aprender a conversar.
+- **Livros do Machado de Assis** (domínio público, do Projeto Gutenberg), para dar vocabulário em português.
+
+Para usar o seu próprio texto, coloque um arquivo `input.txt` na pasta `infinitum` do Google Drive.
 
 ## Treinar no computador
 
 ```bash
 pip install -r requirements.txt
 python train.py --data data/input.txt --out_dir checkpoints --max_minutes 30
-python sample.py --out_dir checkpoints --prompt "Era uma vez"
+python chat.py --out_dir checkpoints --aprender
 ```
 
 Funciona sem GPU, mas fica bem mais lento.
@@ -69,6 +83,9 @@ model.py                 arquitetura do modelo
 tokenizer.py             transforma texto em números e de volta
 train.py                 treino com checkpoints e retomada automática
 sample.py                gera texto com um modelo treinado
+gerar_dialogos.py        cria as conversas de treino em português
+chat.py                  conversa com o modelo e aprende com você
+restaurar.py             desfaz um aprendizado, voltando a uma cópia de segurança
 treinar_no_colab.ipynb   notebook pronto para o Google Colab
 ```
 
@@ -77,8 +94,9 @@ treinar_no_colab.ipynb   notebook pronto para o Google Colab
 - [x] Arquitetura do modelo
 - [x] Treino com checkpoints e retomada
 - [x] Notebook para o Google Colab
-- [ ] Primeiro treino completo
-- [ ] Treino com um texto grande em português
+- [x] Primeiro treino completo
+- [x] Treino em português
+- [x] Chat com aprendizado contínuo
+- [ ] Mais conversas de treino, mais variadas
 - [ ] Tokenizador por subpalavras (BPE)
 - [ ] Modelo maior
-- [ ] Ajuste para conversa (versão chat)
