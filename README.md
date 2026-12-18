@@ -33,6 +33,18 @@ Durante a conversa ele pode **aprender com você**:
 - quando não sabe algo, ele pede: *“Não sei o que é X. Me explica?”*, e guarda a sua explicação em `conhecimentos.jsonl`;
 - antes de cada aprendizado, uma cópia de segurança é salva e pode ser restaurada.
 
+## A família Infinitum
+
+Os modelos têm nomes das partes de um buraco negro, de dentro para fora. Quanto mais longe do centro, maior o modelo.
+
+| Família | No espaço | Modelo |
+|---|---|---|
+| **Singularity** | o ponto minúsculo e infinitamente denso no centro | pequeno (este repositório) |
+| Horizon | o horizonte de eventos, de onde nada escapa | médio (ideia) |
+| Photon | a esfera de fótons, onde a luz gira em volta | grande (ideia) |
+| Accretion | o disco de matéria brilhante em volta | muito grande (ideia) |
+| Quasar | o buraco negro gigante que brilha mais que galáxias | o maior (ideia) |
+
 ## Versões
 
 | Versão | O que mudou |
