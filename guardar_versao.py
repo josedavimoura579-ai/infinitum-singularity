@@ -20,10 +20,11 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out_dir", default="checkpoints")
     p.add_argument("--versao", required=True, help="nome da versão, ex.: 1.0")
+    p.add_argument("--arquivo", default="checkpoint.pt", help="checkpoint.pt (último passo) ou vigia.pt (melhor no texto novo)")
     args = p.parse_args()
 
     versao = "".join(c for c in args.versao if c.isalnum() or c in ".-_")
-    origem = os.path.join(args.out_dir, "checkpoint.pt")
+    origem = os.path.join(args.out_dir, args.arquivo)
     if not os.path.exists(origem):
         print(f"Não achei {origem}. Treine o modelo antes de guardar uma versão.")
         return

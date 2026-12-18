@@ -36,6 +36,7 @@ MAX_BACKUPS = 5
 def get_args():
     p = argparse.ArgumentParser()
     p.add_argument("--out_dir", default="checkpoints")
+    p.add_argument("--ckpt", default="checkpoint.pt", help="qual modelo usar: checkpoint.pt (último passo) ou vigia.pt (melhor no texto novo)")
     p.add_argument("--data", default=None, help="texto antigo para misturar no aprendizado (padrão: input.txt da pasta)")
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--top_k", type=int, default=30)
@@ -50,7 +51,9 @@ class Infinitum:
     def __init__(self, args):
         self.args = args
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.ckpt_path = os.path.join(args.out_dir, "checkpoint.pt")
+        self.ckpt_path = os.path.join(args.out_dir, args.ckpt)
+        if not os.path.exists(self.ckpt_path):
+            self.ckpt_path = os.path.join(args.out_dir, "checkpoint.pt")
         if not os.path.exists(self.ckpt_path):
             self.ckpt_path = os.path.join(args.out_dir, "best.pt")
         self.ckpt = torch.load(self.ckpt_path, map_location=self.device)
@@ -144,9 +147,10 @@ class Infinitum:
             opt.step()
         self.model.eval()
 
-        # salva só os pesos novos; o resto do checkpoint (passo, otimizador do treino) fica igual
+        # salva só os pesos novos no mesmo arquivo que foi carregado
+        # (o resto do checkpoint, como o passo e o otimizador do treino, fica igual)
         self.ckpt["model"] = self.model.state_dict()
-        caminho = os.path.join(self.args.out_dir, "checkpoint.pt")
+        caminho = self.ckpt_path
         tmp = caminho + ".tmp"
         torch.save(self.ckpt, tmp)
         os.replace(tmp, caminho)

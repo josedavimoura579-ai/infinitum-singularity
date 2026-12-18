@@ -7,6 +7,11 @@ Uso básico:
 O treino salva um checkpoint a cada --save_every passos.
 Se você rodar o mesmo comando de novo, ele continua de onde parou.
 Use --max_minutes para treinar em sessões curtas (ex.: 30 minutos por vez).
+
+Vigia da decoreba: a cada avaliação, o modelo lê o vigia.txt, um texto que
+NÃO está no treino, e mede os bits por letra. O modelo do momento em que ele
+leu melhor esse texto novo fica salvo em vigia.pt. Se ele começar a decorar
+o treino, o vigia percebe: o número para de cair e começa a subir.
 """
 
 import argparse
@@ -40,6 +45,8 @@ def get_args():
     p.add_argument("--eval_every", type=int, default=250)
     p.add_argument("--eval_iters", type=int, default=50)
     p.add_argument("--seed", type=int, default=1337)
+    p.add_argument("--vigia", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "vigia.txt"),
+                   help="texto fora do treino para vigiar a decoreba ('' desliga)")
     return p.parse_args()
 
 
@@ -85,6 +92,8 @@ def main():
     # ---- modelo (novo ou retomado) ----
     step = 0
     best_val = float("inf")
+    best_vigia = float("inf")
+    vigia_passo = None
     if os.path.exists(ckpt_path):
         print(f"Checkpoint encontrado em {ckpt_path} — retomando o treino.")
         ckpt = torch.load(ckpt_path, map_location=device)
@@ -96,6 +105,8 @@ def main():
             optimizer.load_state_dict(ckpt["optimizer"])
         step = ckpt["step"]
         best_val = ckpt.get("best_val", best_val)
+        best_vigia = ckpt.get("best_vigia", best_vigia)
+        vigia_passo = ckpt.get("vigia_passo")
     else:
         cfg = Config(
             vocab_size=tok.vocab_size, block_size=args.block_size,
@@ -114,6 +125,8 @@ def main():
             "config": asdict(cfg),
             "step": step,
             "best_val": best_val,
+            "best_vigia": best_vigia,
+            "vigia_passo": vigia_passo,
         }
         if com_otimizador:  # o otimizador só é preciso para continuar o treino (ocupa o dobro do modelo)
             dados["optimizer"] = optimizer.state_dict()
@@ -133,6 +146,34 @@ def main():
             out[split] = losses.mean().item()
         model.train()
         return out
+
+    # ---- vigia da decoreba ----
+    vigia_ids = None
+    if args.vigia and os.path.exists(args.vigia):
+        with open(args.vigia, encoding="utf-8") as f:
+            texto_vigia = f.read()
+        if texto_vigia[:200] in text:
+            print("Aviso: o vigia.txt está dentro do texto de treino, então não serve para vigiar. Desligado.")
+        else:
+            vigia_ids = torch.tensor(tok.encode(texto_vigia), dtype=torch.long, device=device)
+            vigia_perdidas = len(texto_vigia) - len(vigia_ids)
+            print(f"Vigia da decoreba ligado: {len(texto_vigia):,} letras fora do treino")
+
+    @torch.no_grad()
+    def medir_vigia():
+        """Bits por letra no texto do vigia (menor = melhor)."""
+        model.eval()
+        T = cfg.block_size
+        total = 0.0
+        for ini in range(1, len(vigia_ids), T // 2):
+            fim = min(ini + T // 2, len(vigia_ids))
+            janela = vigia_ids[max(0, fim - T - 1):fim]
+            logits, _ = model(janela[:-1].unsqueeze(0))
+            nll = torch.nn.functional.cross_entropy(logits[0].float(), janela[1:], reduction="none")
+            total += nll[-(fim - ini):].sum().item()
+        model.train()
+        total += vigia_perdidas * math.log(tok.vocab_size)  # letras que ele não conhece: surpresa máxima
+        return total / (len(vigia_ids) + vigia_perdidas - 1) / math.log(2)
 
     # taxa de aprendizado: sobe devagar no começo e vai diminuindo até o fim
     # (passos grandes no início, ajustes finos no final)
@@ -173,7 +214,15 @@ def main():
 
         if step % args.eval_every == 0:
             losses = estimate_loss()
-            print(f"== avaliação passo {step}: treino {losses['train']:.4f} | validação {losses['val']:.4f}")
+            linha = f"== avaliação passo {step}: treino {losses['train']:.4f} | validação {losses['val']:.4f}"
+            if vigia_ids is not None:
+                bpl = medir_vigia()
+                linha += f" | texto novo {bpl:.3f} bits/letra"
+            print(linha)
+            if vigia_ids is not None and bpl < best_vigia:
+                best_vigia, vigia_passo = bpl, step
+                save(os.path.join(args.out_dir, "vigia.pt"), com_otimizador=False)
+                print("   melhor leitura de texto novo até agora: salvo em vigia.pt")
             if losses["val"] < best_val:
                 best_val = losses["val"]
                 save(os.path.join(args.out_dir, "best.pt"), com_otimizador=False)
@@ -185,6 +234,8 @@ def main():
 
     save(ckpt_path)
     print(f"Fim da sessão no passo {step}. Checkpoint salvo em {ckpt_path}")
+    if vigia_passo is not None:
+        print(f"Vigia: o melhor texto novo foi no passo {vigia_passo} ({best_vigia:.3f} bits/letra), salvo em vigia.pt")
 
 
 if __name__ == "__main__":

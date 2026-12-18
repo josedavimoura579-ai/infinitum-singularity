@@ -51,7 +51,11 @@ Os modelos têm nomes das partes de um buraco negro, de dentro para fora. Quanto
 |---|---|
 | 1.0 | Primeiro modelo: conversas simples e livros do Machado de Assis. Benchmark #1: 3º lugar na prova de texto, 17/20 na de conversa. |
 | 1.1 | Todas as contas de 0 a 9; muitos jeitos de dizer cada coisa; pede explicação quando não sabe; enxerga 512 letras de uma vez (antes 256); validação misturada; correções e ensinamentos entram no treino do zero. Benchmark #2: ficou atrás da 1.0 (2,74 bits por letra; 14/20 na conversa). |
-| 1.2 | Corrige o que o Benchmark #2 achou: “jogar” não vira mais videogame, “hoje” aparece em frases do dia a dia, livros de volta à proporção da 1.0 (com Quincas Borba), contas repetidas mais vezes, treino mais longo (9.000 passos) e taxa de aprendizado que diminui até o fim. |
+| 1.2 | Corrige o que o Benchmark #2 achou: “jogar” não vira mais videogame, “hoje” aparece em frases do dia a dia, livros de volta à proporção da 1.0 (com Quincas Borba), contas repetidas mais vezes, treino mais longo (9.000 passos) e taxa de aprendizado que diminui até o fim. | Benchmark #3: 19/20 na conversa (recorde, 8/8 nas novas), mas 3,35 bits por letra no texto: sinal de decoreba.
+
+### Vigia da decoreba
+
+Durante o treino, o `train.py` lê o `vigia.txt`, um texto que não está no treino nem no benchmark, e mede os bits por letra a cada avaliação. Se o modelo começa a decorar o treino, esse número para de cair e sobe. O modelo do melhor momento fica salvo em `vigia.pt`, e o benchmark testa os dois.
 
 ## Arquitetura
 
@@ -126,6 +130,7 @@ chat.py                  conversa com o modelo e aprende com você
 restaurar.py             desfaz um aprendizado, voltando a uma cópia de segurança
 memoria.py               guarda o que você ensina e aplica as correções no treino
 guardar_versao.py        guarda o modelo atual como uma versão (ex.: 1.0)
+vigia.txt                texto fora do treino que vigia a decoreba
 avaliar.py               benchmark: compara o Infinitum com versões antigas e outros modelos
 treinar_no_colab.ipynb   notebook de treino
 conversar.ipynb          notebook para conversar
@@ -144,6 +149,8 @@ benchmark.ipynb          notebook do benchmark
 - [x] Mais conversas de treino, mais variadas (1.1)
 - [x] Aprender perguntando (1.1)
 - [x] Benchmark #2: 1.0 contra 1.1
-- [ ] Benchmark #3: 1.0, 1.1 e 1.2
+- [x] Benchmark #3: 1.2
+- [x] Vigia da decoreba
+- [ ] Benchmark #4: último passo contra vigia
 - [ ] Tokenizador por subpalavras (BPE)
 - [ ] Modelo maior

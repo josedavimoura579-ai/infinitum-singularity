@@ -190,6 +190,9 @@ def main():
     atual = os.path.join(args.out_dir, "checkpoint.pt")
     if os.path.exists(atual):
         competidores.append(("Infinitum (atual)", atual, None))
+    vigia = os.path.join(args.out_dir, "vigia.pt")
+    if os.path.exists(vigia):
+        competidores.append(("Infinitum (vigia)", vigia, None))
     if args.com_versoes:
         for c in sorted(glob.glob(os.path.join(args.out_dir, "versoes", "infinitum-*.pt"))):
             v = os.path.basename(c)[len("infinitum-"):-3]
