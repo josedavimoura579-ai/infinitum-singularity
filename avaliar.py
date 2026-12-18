@@ -53,6 +53,18 @@ e abriu um projeto que tinha começado semanas antes. Ele queria criar algo que 
 feito do zero, linha por linha. Não sabia se ia dar certo, mas sabia que ia aprender muito tentando.
 """
 
+# Adversários padrão da disputa, do menor para o maior
+ADVERSARIOS = [
+    "roneneldan/TinyStories-8M",            # ~8M, inglês, histórias infantis: do tamanho do Infinitum
+    "distilgpt2",                           # ~82M, inglês
+    "gpt2",                                 # ~124M, inglês: o GPT-2 original
+    "pierreguillou/gpt2-small-portuguese",  # ~124M, português (Wikipédia)
+    "Qwen/Qwen2.5-0.5B",                    # ~500M, várias línguas: o chefão
+]
+TOKENIZADOR_RESERVA = {
+    "roneneldan/TinyStories-8M": "EleutherAI/gpt-neo-125M",
+}
+
 # (pergunta, palavras aceitas: basta uma aparecer na resposta)
 PROVA_CONVERSA = [
     # parecidas com o treino
@@ -108,7 +120,11 @@ def bpc_hf(nome, texto, device):
     """Bits por caractere para um modelo do Hugging Face."""
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    tok = AutoTokenizer.from_pretrained(nome)
+    try:
+        tok = AutoTokenizer.from_pretrained(nome)
+    except Exception:
+        # alguns modelos (como os TinyStories) usam o tokenizador de outro repositório
+        tok = AutoTokenizer.from_pretrained(TOKENIZADOR_RESERVA.get(nome, "gpt2"))
     model = AutoModelForCausalLM.from_pretrained(nome).to(device).eval()
     ids = tok(texto, return_tensors="pt").input_ids[0]
     bos = tok.bos_token_id if tok.bos_token_id is not None else tok.eos_token_id
@@ -161,6 +177,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out_dir", default="checkpoints")
     p.add_argument("--hf", nargs="*", default=[], help="modelos do Hugging Face para enfrentar o Infinitum")
+    p.add_argument("--disputa", action="store_true", help="enfrenta todos os adversários padrão")
     p.add_argument("--com_backups", action="store_true", help="também testa as cópias de segurança (versões antigas)")
     p.add_argument("--detalhes", action="store_true", help="mostra cada resposta da prova de conversa")
     args = p.parse_args()
@@ -193,6 +210,9 @@ def main():
                 print(f"    {'✅' if ok else '❌'} {perg}  →  {resp}")
         resultados.append((nome, params, bpc, f"{acertos}/{len(PROVA_CONVERSA)}"))
 
+    if args.disputa:
+        args.hf = ADVERSARIOS + [m for m in args.hf if m not in ADVERSARIOS]
+
     for nome in args.hf:
         print(f"\n▶ {nome} (baixando do Hugging Face...)")
         try:
@@ -201,6 +221,8 @@ def main():
             resultados.append((nome, params, bpc, "—"))
         except Exception as e:
             print(f"  Não consegui testar este modelo: {e}")
+        if device == "cuda":
+            torch.cuda.empty_cache()
 
     if not resultados:
         print("Nenhum modelo encontrado para testar.")

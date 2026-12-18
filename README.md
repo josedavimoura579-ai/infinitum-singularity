@@ -84,7 +84,7 @@ O `avaliar.py` aplica duas provas:
 - **Conversa:** 20 perguntas com respostas esperadas. Só para o Infinitum.
 
 ```bash
-python avaliar.py --out_dir checkpoints --com_backups --hf pierreguillou/gpt2-small-portuguese
+python avaliar.py --out_dir checkpoints --disputa --com_backups
 ```
 
 ## Arquivos
