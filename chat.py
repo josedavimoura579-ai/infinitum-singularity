@@ -12,6 +12,9 @@ Comandos durante a conversa:
     /sair       termina (com --aprender, ele aprende antes de sair)
 
 Toda conversa é salva em conversas.txt, na mesma pasta do modelo.
+Quando ele pede uma explicação ("Não sei o que é X. Me explica?"), a sua
+resposta seguinte fica guardada em conhecimentos.jsonl. Em todo aprendizado,
+ele treina com tudo o que você já ensinou.
 Antes de cada aprendizado, uma cópia de segurança do modelo vai para a pasta backups/.
 Se ele aprender algo errado, use restaurar.py para voltar à versão anterior.
 """
@@ -25,6 +28,7 @@ import torch
 
 from model import Config, InfinitumSingularity
 from tokenizer import CharTokenizer
+import memoria
 
 MAX_BACKUPS = 5
 
@@ -91,6 +95,9 @@ class Infinitum:
         return destino
 
     def aprender(self, conversa):
+        ensinado = memoria.exemplos_de_treino(memoria.carregar(self.args.out_dir))
+        if ensinado:
+            conversa = conversa + "\n\n" + ensinado
         conv = self.tok.encode(conversa)
         if len(conv) < 20:
             print("(Conversa muito curta para aprender.)")
@@ -153,11 +160,13 @@ def main():
     log = os.path.join(args.out_dir, "conversas.txt")
 
     print("∞ Infinitum Singularity")
-    print("Digite sua mensagem. Comandos: /aprender, /corrigir <resposta certa>, /limpar, /sair\n")
+    print("Digite sua mensagem. Comandos: /aprender, /corrigir <resposta certa>, /limpar, /sair")
+    print("Quando ele pedir uma explicação, a sua resposta seguinte vira algo que ele aprende.\n")
 
     historico = ""    # o que o modelo enxerga
     sessao = ""       # tudo desta conversa, para aprender depois
     ultima = None     # (mensagem, resposta) mais recente, para /corrigir
+    pendente = None   # pergunta que ele pediu para você explicar
 
     while True:
         try:
@@ -198,8 +207,17 @@ def main():
                     f.write("\n")
             historico = ""
             ultima = None
+            pendente = None
             print("(Conversa nova.)")
             continue
+
+        if pendente and msg.lower().strip(" .!") in ("não sei", "também não sei", "sei não", "não faço ideia", "nao sei"):
+            pendente = None
+        if pendente:
+            memoria.salvar(args.out_dir, pendente, msg)
+            tema, _ = memoria.resposta_aprendida(pendente, msg)
+            print(f"(Guardado: {'o que é ' + tema if tema else pendente} → vou aprender isso.)")
+            pendente = None
 
         historico += f"Você: {msg}\nInfinitum:"
         resposta = ia.responder(historico)
@@ -208,6 +226,8 @@ def main():
         historico = historico[: -len("Infinitum:")] + f"Infinitum: {resposta}\n"
         sessao += turno
         ultima = (msg, resposta)
+        if memoria.e_pedido_de_explicacao(resposta):
+            pendente = msg
         with open(log, "a", encoding="utf-8") as f:
             f.write(turno)
 

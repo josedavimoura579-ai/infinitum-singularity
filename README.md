@@ -30,7 +30,15 @@ Durante a conversa ele pode **aprender com você**:
 - cada conversa é salva e, ao final, ele treina alguns passos com ela;
 - o texto antigo entra junto nesse treino, para ele não esquecer o que já sabia;
 - com `/corrigir`, você ensina a resposta certa quando ele erra;
+- quando não sabe algo, ele pede: *“Não sei o que é X. Me explica?”*, e guarda a sua explicação em `conhecimentos.jsonl`;
 - antes de cada aprendizado, uma cópia de segurança é salva e pode ser restaurada.
+
+## Versões
+
+| Versão | O que mudou |
+|---|---|
+| 1.0 | Primeiro modelo: conversas simples e livros do Machado de Assis. Benchmark #1: 3º lugar na prova de texto, 17/20 na de conversa. |
+| 1.1 | Todas as contas de 0 a 9; muitos jeitos de dizer cada coisa; pede explicação quando não sabe; enxerga 512 letras de uma vez (antes 256); validação misturada; correções e ensinamentos entram no treino do zero. |
 
 ## Arquitetura
 
@@ -39,7 +47,7 @@ Durante a conversa ele pode **aprender com você**:
 | Tipo | Transformer *decoder-only* (estilo GPT) |
 | Tamanho padrão | ~10 milhões de parâmetros |
 | Camadas | 6 blocos, 6 cabeças de atenção |
-| Contexto | 256 caracteres |
+| Contexto | 512 caracteres (1.1) |
 | Tokenização | por caractere (funciona com acentos) |
 | Treino | PyTorch, com precisão mista na GPU |
 
@@ -103,8 +111,12 @@ sample.py                gera texto com um modelo treinado
 gerar_dialogos.py        cria as conversas de treino em português
 chat.py                  conversa com o modelo e aprende com você
 restaurar.py             desfaz um aprendizado, voltando a uma cópia de segurança
+memoria.py               guarda o que você ensina e aplica as correções no treino
+guardar_versao.py        guarda o modelo atual como uma versão (ex.: 1.0)
 avaliar.py               benchmark: compara o Infinitum com versões antigas e outros modelos
-treinar_no_colab.ipynb   notebook pronto para o Google Colab
+treinar_no_colab.ipynb   notebook de treino
+conversar.ipynb          notebook para conversar
+benchmark.ipynb          notebook do benchmark
 ```
 
 ## Roadmap
@@ -116,6 +128,8 @@ treinar_no_colab.ipynb   notebook pronto para o Google Colab
 - [x] Treino em português
 - [x] Chat com aprendizado contínuo
 - [x] Benchmark
-- [ ] Mais conversas de treino, mais variadas
+- [x] Mais conversas de treino, mais variadas (1.1)
+- [x] Aprender perguntando (1.1)
+- [ ] Benchmark #2: 1.0 contra 1.1
 - [ ] Tokenizador por subpalavras (BPE)
 - [ ] Modelo maior

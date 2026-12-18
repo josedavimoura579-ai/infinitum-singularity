@@ -155,7 +155,7 @@ def prova_conversa(ia):
     return acertos, detalhes
 
 
-def carregar_infinitum(caminho, out_dir):
+def carregar_infinitum(caminho, out_dir, tok_path=None):
     args = SimpleNamespace(out_dir=out_dir, temperature=1e-5, top_k=1, max_chars=120,
                            data=None, passos=0, lr=0.0, aprender=False)
     ia = Infinitum.__new__(Infinitum)
@@ -169,7 +169,7 @@ def carregar_infinitum(caminho, out_dir):
     ia.model = InfinitumSingularity(ia.cfg).to(ia.device)
     ia.model.load_state_dict(ia.ckpt["model"])
     ia.model.eval()
-    ia.tok = CharTokenizer.load(os.path.join(out_dir, "tokenizer.json"))
+    ia.tok = CharTokenizer.load(tok_path or os.path.join(out_dir, "tokenizer.json"))
     ia.nl = ia.tok.stoi.get("\n")
     return ia
 
@@ -179,19 +179,24 @@ def main():
     p.add_argument("--out_dir", default="checkpoints")
     p.add_argument("--hf", nargs="*", default=[], help="modelos do Hugging Face para enfrentar o Infinitum")
     p.add_argument("--disputa", action="store_true", help="enfrenta todos os adversários padrão")
-    p.add_argument("--com_backups", action="store_true", help="também testa as cópias de segurança (versões antigas)")
+    p.add_argument("--com_backups", action="store_true", help="também testa as cópias de segurança (antes de cada aprendizado)")
+    p.add_argument("--com_versoes", action="store_true", help="também testa as versões guardadas (ex.: Infinitum 1.0)")
     p.add_argument("--detalhes", action="store_true", help="mostra cada resposta da prova de conversa")
     p.add_argument("--surpresa", action="store_true", help="não mostra nenhum resultado; só salva resultado_surpresa.json")
     args = p.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    competidores = []
+    competidores = []  # (nome, checkpoint, tokenizador)
     atual = os.path.join(args.out_dir, "checkpoint.pt")
     if os.path.exists(atual):
-        competidores.append(("Infinitum (atual)", atual))
+        competidores.append(("Infinitum (atual)", atual, None))
+    if args.com_versoes:
+        for c in sorted(glob.glob(os.path.join(args.out_dir, "versoes", "infinitum-*.pt"))):
+            v = os.path.basename(c)[len("infinitum-"):-3]
+            competidores.append((f"Infinitum {v}", c, c[:-3] + "-tokenizer.json"))
     if args.com_backups:
         for c in sorted(glob.glob(os.path.join(args.out_dir, "backups", "*.pt"))):
-            competidores.append((f"Infinitum ({os.path.basename(c)[18:33]})", c))
+            competidores.append((f"Infinitum ({os.path.basename(c)[18:33]})", c, None))
 
     resultados = []
     conversas = {}
@@ -203,9 +208,13 @@ def main():
     print("  ∞ BENCHMARK INFINITUM SINGULARITY")
     print("=" * 60)
 
-    for nome, caminho in competidores:
+    for nome, caminho, tok_path in competidores:
         print(f"\n▶ {nome}")
-        ia = carregar_infinitum(caminho, args.out_dir)
+        try:
+            ia = carregar_infinitum(caminho, args.out_dir, tok_path)
+        except Exception as e:
+            print(f"  Não consegui carregar este modelo: {e}")
+            continue
         bpc, perdidos = bpc_infinitum(ia, TEXTO_PROVA)
         acertos, det = prova_conversa(ia)
         params = ia.model.num_params()

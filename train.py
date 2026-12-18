@@ -65,8 +65,14 @@ def main():
         tok = CharTokenizer.from_text(text)
         tok.save(tok_path)
     data = torch.tensor(tok.encode(text), dtype=torch.long)
-    n = int(0.9 * len(data))
-    train_data, val_data = data[:n], data[n:]
+    # validação: 1 de cada 10 pedaços, espalhados pelo texto todo
+    # (assim ela tem conversas e livros, como o treino)
+    pedacos = list(data.split(2048))
+    train_data = torch.cat([p for i, p in enumerate(pedacos) if i % 10 != 9])
+    val_pedacos = [p for i, p in enumerate(pedacos) if i % 10 == 9]
+    val_data = torch.cat(val_pedacos) if val_pedacos else data[-(args.block_size * 4):]
+    if len(val_data) < args.block_size * 2:
+        val_data = data[-(args.block_size * 4):]
 
     def get_batch(split):
         d = train_data if split == "train" else val_data
