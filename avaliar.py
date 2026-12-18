@@ -19,6 +19,7 @@ para comparar o Infinitum com ele mesmo ao longo do tempo.
 import argparse
 import csv
 import glob
+import json
 import math
 import os
 import time
@@ -180,6 +181,7 @@ def main():
     p.add_argument("--disputa", action="store_true", help="enfrenta todos os adversários padrão")
     p.add_argument("--com_backups", action="store_true", help="também testa as cópias de segurança (versões antigas)")
     p.add_argument("--detalhes", action="store_true", help="mostra cada resposta da prova de conversa")
+    p.add_argument("--surpresa", action="store_true", help="não mostra nenhum resultado; só salva resultado_surpresa.json")
     args = p.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -192,6 +194,11 @@ def main():
             competidores.append((f"Infinitum ({os.path.basename(c)[18:33]})", c))
 
     resultados = []
+    conversas = {}
+    sp = args.surpresa
+    if sp:
+        args.detalhes = False
+    mostra = (lambda *a, **k: None) if sp else print
     print("=" * 60)
     print("  ∞ BENCHMARK INFINITUM SINGULARITY")
     print("=" * 60)
@@ -203,8 +210,9 @@ def main():
         acertos, det = prova_conversa(ia)
         params = ia.model.num_params()
         if perdidos:
-            print(f"  (aviso: {perdidos} letras do texto não existem no vocabulário dele)")
-        print(f"  Texto: {bpc:.3f} bits por letra | Conversa: {acertos}/{len(PROVA_CONVERSA)}")
+            mostra(f"  (aviso: {perdidos} letras do texto não existem no vocabulário dele)")
+        mostra(f"  Texto: {bpc:.3f} bits por letra | Conversa: {acertos}/{len(PROVA_CONVERSA)}")
+        conversas[nome] = [{"pergunta": a, "resposta": b, "acertou": c} for a, b, c in det]
         if args.detalhes:
             for perg, resp, ok in det:
                 print(f"    {'✅' if ok else '❌'} {perg}  →  {resp}")
@@ -217,7 +225,7 @@ def main():
         print(f"\n▶ {nome} (baixando do Hugging Face...)")
         try:
             bpc, params = bpc_hf(nome, TEXTO_PROVA, device)
-            print(f"  Texto: {bpc:.3f} bits por letra")
+            mostra(f"  Texto: {bpc:.3f} bits por letra")
             resultados.append((nome, params, bpc, "—"))
         except Exception as e:
             print(f"  Não consegui testar este modelo: {e}")
@@ -226,6 +234,20 @@ def main():
 
     if not resultados:
         print("Nenhum modelo encontrado para testar.")
+        return
+
+    if sp:
+        arq = os.path.join(args.out_dir, "resultado_surpresa.json")
+        with open(arq, "w", encoding="utf-8") as f:
+            json.dump({
+                "data": time.strftime("%Y-%m-%d %H:%M"),
+                "prova_texto": [{"modelo": n, "parametros": p_, "bits_por_letra": round(b, 4)}
+                                for n, p_, b, _ in resultados],
+                "prova_conversa": conversas,
+            }, f, ensure_ascii=False, indent=1)
+        print("\n🤐 Modo surpresa: nenhum resultado foi mostrado.")
+        print(f"Arquivo salvo em {arq}")
+        print("Baixe o arquivo do Drive sem abrir e mande para o Claude montar o gráfico.")
         return
 
     print("\n" + "=" * 60)
