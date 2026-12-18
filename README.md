@@ -76,6 +76,17 @@ python chat.py --out_dir checkpoints --aprender
 
 Funciona sem GPU, mas fica bem mais lento.
 
+## Benchmark
+
+O `avaliar.py` aplica duas provas:
+
+- **Texto:** mede os *bits por letra* num texto inédito em português. Quanto menor, melhor. Serve para comparar com qualquer modelo do Hugging Face.
+- **Conversa:** 20 perguntas com respostas esperadas. Só para o Infinitum.
+
+```bash
+python avaliar.py --out_dir checkpoints --com_backups --hf pierreguillou/gpt2-small-portuguese
+```
+
 ## Arquivos
 
 ```
@@ -86,6 +97,7 @@ sample.py                gera texto com um modelo treinado
 gerar_dialogos.py        cria as conversas de treino em português
 chat.py                  conversa com o modelo e aprende com você
 restaurar.py             desfaz um aprendizado, voltando a uma cópia de segurança
+avaliar.py               benchmark: compara o Infinitum com versões antigas e outros modelos
 treinar_no_colab.ipynb   notebook pronto para o Google Colab
 ```
 
@@ -97,6 +109,7 @@ treinar_no_colab.ipynb   notebook pronto para o Google Colab
 - [x] Primeiro treino completo
 - [x] Treino em português
 - [x] Chat com aprendizado contínuo
+- [x] Benchmark
 - [ ] Mais conversas de treino, mais variadas
 - [ ] Tokenizador por subpalavras (BPE)
 - [ ] Modelo maior
