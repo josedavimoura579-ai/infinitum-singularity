@@ -45,17 +45,23 @@ Durante a conversa ele pode **aprender com você**:
 
 Todos esses valores podem ser alterados nos argumentos do `train.py`.
 
-## Treinar no Google Colab
+## Usar no Google Colab
 
-O Colab oferece GPU gratuita, então é o jeito mais fácil de treinar:
+O Colab oferece GPU gratuita. O projeto tem três notebooks:
 
-1. Clique em **Abrir no Colab**, no topo desta página.
-2. Ative a GPU em *Ambiente de execução → Alterar o tipo de ambiente de execução → GPU (T4)*.
-3. Rode as células de cima para baixo.
+| Notebook | Para quê | |
+|---|---|---|
+| 🏋️ Treinar | treina o modelo do zero ou continua de onde parou | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/josedavimoura579-ai/infinitum-singularity/blob/main/treinar_no_colab.ipynb) |
+| 💬 Conversar | conversa com o Infinitum e ensina coisas novas | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/josedavimoura579-ai/infinitum-singularity/blob/main/conversar.ipynb) |
+| 🏆 Benchmark | a disputa contra outros modelos pequenos | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/josedavimoura579-ai/infinitum-singularity/blob/main/benchmark.ipynb) |
 
-O treino roda em sessões de 30 minutos.
-A cada 250 passos, um **checkpoint** é salvo na pasta `infinitum` do seu Google Drive.
-Se o Colab desconectar, rode as células de novo: o treino continua de onde parou.
+Em todos eles:
+
+1. Ative a GPU em *Ambiente de execução → Alterar o tipo de ambiente de execução → GPU (T4)*.
+2. Rode as células de cima para baixo.
+
+Tudo fica salvo na pasta `infinitum` do seu Google Drive: o modelo, as conversas, as cópias de segurança e os resultados do benchmark.
+O treino roda em sessões de 30 minutos. Se o Colab desconectar, rode de novo e ele continua de onde parou.
 
 ### Texto de treino
 
