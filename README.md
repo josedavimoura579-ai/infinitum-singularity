@@ -49,7 +49,7 @@ Se o Colab desconectar, rode as células de novo: o treino continua de onde paro
 
 O modelo aprende com qualquer arquivo de texto.
 Para usar o seu, coloque um arquivo `input.txt` na pasta `infinitum` do Google Drive.
-Sem esse arquivo, o notebook baixa um texto de exemplo em inglês (Shakespeare) só para testar.
+Sem esse arquivo, o notebook baixa livros do Machado de Assis (domínio público, do Projeto Gutenberg), e o modelo aprende português.
 Quanto mais texto, melhor: o ideal é 1 MB ou mais.
 
 ## Treinar no computador
