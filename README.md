@@ -6,7 +6,7 @@
 
 🚧 *Em desenvolvimento: ainda não existe um modelo treinado. Por enquanto, o repositório tem o código para criar e treinar o modelo.*
 
-[![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/josedavimoura579-ai/infinitum-singularity/blob/main/treinar_no_colab.ipynb)
+**[🌐 Conversar com o Infinitum no site](https://josedavimoura579-ai.github.io/infinitum-singularity/)**
 
 </div>
 
@@ -70,23 +70,17 @@ Durante o treino, o `train.py` lê o `vigia.txt`, um texto que não está no tre
 
 Todos esses valores podem ser alterados nos argumentos do `train.py`.
 
-## Usar no Google Colab
+## Site
 
-O Colab oferece GPU gratuita. O projeto tem três notebooks:
+O site do projeto fica em **https://josedavimoura579-ai.github.io/infinitum-singularity/**.
+Lá dá para conversar com o Infinitum direto no navegador: o modelo roda inteiro no aparelho de quem acessa, sem servidor e sem API.
 
-| Notebook | Para quê | |
-|---|---|---|
-| 🏋️ Treinar | treina o modelo do zero ou continua de onde parou | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/josedavimoura579-ai/infinitum-singularity/blob/main/treinar_no_colab.ipynb) |
-| 💬 Conversar | conversa com o Infinitum e ensina coisas novas | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/josedavimoura579-ai/infinitum-singularity/blob/main/conversar.ipynb) |
-| 🏆 Benchmark | a disputa contra outros modelos pequenos | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/josedavimoura579-ai/infinitum-singularity/blob/main/benchmark.ipynb) |
+Os arquivos do site ficam na pasta `docs/`. O `infinitum.js` é o mesmo modelo do `model.py`, reescrito em JavaScript.
 
-Em todos eles:
+## Treinar
 
-1. Ative a GPU em *Ambiente de execução → Alterar o tipo de ambiente de execução → GPU (T4)*.
-2. Rode as células de cima para baixo.
-
-Tudo fica salvo na pasta `infinitum` do seu Google Drive: o modelo, as conversas, as cópias de segurança e os resultados do benchmark.
-O treino roda em sessões de 30 minutos. Se o Colab desconectar, rode de novo e ele continua de onde parou.
+O treino usa GPU, por isso roda no Google Colab, com os notebooks deste repositório.
+Tudo fica salvo no Google Drive de quem treina: o modelo, as conversas, as cópias de segurança e os resultados do benchmark.
 
 ### Texto de treino
 
@@ -132,6 +126,8 @@ memoria.py               guarda o que você ensina e aplica as correções no tr
 guardar_versao.py        guarda o modelo atual como uma versão (ex.: 1.0)
 vigia.txt                texto fora do treino que vigia a decoreba
 avaliar.py               benchmark: compara o Infinitum com versões antigas e outros modelos
+docs/                    o site, com o chat que roda no navegador
+exportar_web.py          exporta o modelo para o chat do site
 treinar_no_colab.ipynb   notebook de treino
 conversar.ipynb          notebook para conversar
 benchmark.ipynb          notebook do benchmark
@@ -141,7 +137,8 @@ benchmark.ipynb          notebook do benchmark
 
 - [x] Arquitetura do modelo
 - [x] Treino com checkpoints e retomada
-- [x] Notebook para o Google Colab
+- [x] Notebooks de treino
+- [x] Site com chat no navegador
 - [x] Primeiro treino completo
 - [x] Treino em português
 - [x] Chat com aprendizado contínuo
